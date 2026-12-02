@@ -23,7 +23,7 @@ export interface SceneExit extends Rect {
   spot: Pt;
 }
 
-export type HotspotAction = 'say' | 'toast' | 'shop' | 'fish' | 'clothes';
+export type HotspotAction = 'say' | 'toast' | 'shop' | 'fish' | 'clothes' | 'collect' | 'chime';
 
 /** Click area that does something once the player walks to `spot`. */
 export interface SceneHotspot extends Rect {
@@ -79,6 +79,8 @@ export interface SceneData {
   title: string;
   /** path under public/, e.g. "scenes/Forest/bg.png" */
   background: string;
+  /** optional live Flash SWF path under public/, rendered via Ruffle behind transparent Phaser canvas */
+  swf?: string;
   width: number;
   height: number;
   /** walk grid cell size in px */

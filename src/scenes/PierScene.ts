@@ -33,7 +33,7 @@ export class PierScene extends WorldScene {
 
   protected spawn(from?: string): Point {
     if (from === 'Plaza') return { x: 832, y: 368 };
-    if (from === 'MysteriousLake') return { x: 816, y: 208 };
+    if (from === 'SunnyRanch') return { x: 816, y: 208 };
     return { x: 640, y: 344 };
   }
 
@@ -87,9 +87,9 @@ export class PierScene extends WorldScene {
     const plazaZone = this.addHotspot(840, 312, 116, 92, PLAZA_EXIT, () => travel('Plaza'));
     this.addHoverLabel(plazaZone, 896, 326, '摩爾城堡 →', '#4a2f1a', 390);
 
-    if (this.scene.get('MysteriousLake')) {
-      const lakeZone = this.addHotspot(836, 138, 120, 84, LAKE_EXIT, () => travel('MysteriousLake'));
-      this.addHoverLabel(lakeZone, 896, 152, '神秘湖 →', '#4a2f1a', 390);
+    if (this.scene.get('SunnyRanch')) {
+      const ranchZone = this.addHotspot(836, 138, 120, 84, LAKE_EXIT, () => travel('SunnyRanch'));
+      this.addHoverLabel(ranchZone, 896, 152, '陽光牧場 →', '#4a2f1a', 390);
     }
   }
 

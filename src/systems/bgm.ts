@@ -23,6 +23,13 @@ export const TRACK_LABELS: Record<string, string> = {
   'BGM_004.mp3': '彩虹瀑布森林',
   'BGM_1004.mp3': '藝術街大劇院',
   'BGM_051.mp3': '時尚伸展舞台',
+  'BGM_1003b.mp3': '遊樂場歡樂頌',
+  'BGM_026.mp3': '魔法馬車奇遇',
+  'BGM_008.mp3': '拉姆學院鐘聲',
+  'BGM_071.mp3': '力量之泉迴響',
+  'BGM_012.mp3': '騎士前哨站進行曲',
+  'BGM_133.mp3': '土豆號飛艇起飛',
+  'BGM_010.mp3': '雲霧謎橋迷蹤',
 };
 
 const SCENE_AUDIO: Record<string, SceneAudioSpec> = {
@@ -37,12 +44,23 @@ const SCENE_AUDIO: Record<string, SceneAudioSpec> = {
   SunnyRanch: { bgm: 'BGM_006c.mp3', fx: 'FX_004.mp3' },
   HappyFarm: { bgm: 'BGM_006c.mp3', fx: 'FX_004.mp3' },
   Pier: { bgm: 'BGM_017b.mp3', fx: 'FX_003.mp3' },
-  MysteriousLake: { bgm: 'BGM_017b.mp3', fx: 'FX_003.mp3' },
   SnowFoot: { bgm: 'BGM_084.mp3', fx: 'FX_014.mp3' },
   Forest: { bgm: 'BGM_004.mp3', fx: 'FX_002.mp3' },
   TheaterPlaza: { bgm: 'BGM_1004.mp3', fx: 'FX_002.mp3' },
   GrandTheater: { bgm: 'BGM_1004.mp3' },
   FashionStage: { bgm: 'BGM_051.mp3' },
+  TaoTaoStreet: { bgm: 'BGM_001g.mp3', fx: 'FX_002.mp3' },
+  WestPlayground: { bgm: 'BGM_1003b.mp3', fx: 'FX_002.mp3' },
+  MoleRestaurant: { bgm: 'BGM_002.mp3' },
+  MagicCarriage: { bgm: 'BGM_026.mp3' },
+  LahmAcademy: { bgm: 'BGM_008.mp3', fx: 'FX_002.mp3' },
+  BerryForest: { bgm: 'BGM_004.mp3', fx: 'FX_002.mp3' },
+  PowerSpring: { bgm: 'BGM_071.mp3' },
+  LiliPlaza: { bgm: 'BGM_001g.mp3', fx: 'FX_002.mp3' },
+  Outpost: { bgm: 'BGM_012.mp3' },
+  PotatoAirship: { bgm: 'BGM_133.mp3' },
+  MoleUniversity: { bgm: 'BGM_008.mp3', fx: 'FX_002.mp3' },
+  BlackForest: { bgm: 'BGM_010.mp3' },
 };
 
 const DEFAULT_AUDIO: SceneAudioSpec = { bgm: 'BGM_001g.mp3' };

@@ -39,7 +39,7 @@
       "y": 444
     },
     {
-      "from": "MysteriousLake",
+      "from": "Pier",
       "x": 117,
       "y": 374
     },
@@ -60,8 +60,8 @@
       "y": 340,
       "w": 110,
       "h": 110,
-      "label": "← 神秘湖",
-      "target": "MysteriousLake",
+      "label": "← 神秘湖碼頭",
+      "target": "Pier",
       "spot": {
         "x": 93,
         "y": 350
@@ -124,6 +124,6 @@
   "layers": [],
   "map": {
     "x": 37,
-    "y": 49.5
+    "y": 55.5
   }
 }

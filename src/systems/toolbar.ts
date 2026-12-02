@@ -26,12 +26,13 @@ export interface ToolbarContext {
   toggleEdit?: () => boolean;
 }
 
-/** Public scenes shown on the parchment world map (x, y in % of the 1600x978 HD scroll). */
+/** Public scenes shown on the parchment world map (x, y in % of the 1600x900 fused HD scroll). */
 const BASE_PLACES: { name: string; scene?: string; x: number; y: number }[] = [
-  { name: '摩爾城堡', scene: 'Plaza', x: 55.5, y: 25 },
-  { name: '神秘湖碼頭', scene: 'Pier', x: 18, y: 66 },
-  { name: '彩虹瀑布', x: 74, y: 23 },
-  { name: '我的家園', scene: 'Home', x: 64, y: 75.5 },
+  { name: '摩爾城堡', scene: 'Plaza', x: 55, y: 22 },
+  { name: '神秘湖碼頭', scene: 'Pier', x: 31, y: 71.5 },
+  { name: '我的家園', scene: 'Home', x: 52, y: 81 },
+  // Missing local SWF asset — kept as upcoming
+  { name: '蘑菇洞', x: 38.5, y: 14.5 },
 ];
 
 /** Built-in places plus scenes made in the scene editor (a matching name unlocks the pin). */
@@ -473,7 +474,7 @@ function openMap() {
   const scroll = el('div', 'scroll-map');
 
   const img = el('img', 'scroll-map-img');
-  img.src = `${import.meta.env.BASE_URL}ui/world-map.webp`;
+  img.src = `${import.meta.env.BASE_URL}ui/world-map.webp?v=4`;
   img.alt = '摩爾莊園地圖';
   img.draggable = false;
   scroll.append(img);

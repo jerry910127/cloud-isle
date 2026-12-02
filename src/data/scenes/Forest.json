@@ -66,8 +66,8 @@
       "y": 312,
       "w": 96,
       "h": 120,
-      "label": "← 摩爾城堡",
-      "target": "Plaza",
+      "label": "← 漿果叢林",
+      "target": "BerryForest",
       "spot": {
         "x": 60,
         "y": 372
@@ -140,9 +140,5 @@
       "mode": "loop",
       "fps": 10
     }
-  ],
-  "map": {
-    "x": 74,
-    "y": 23
-  }
+  ]
 }

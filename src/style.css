@@ -22,9 +22,10 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#game { position: fixed; inset: 0 0 var(--bar-h) 0; }
+#swf-bg { position: fixed; z-index: 1; pointer-events: none; overflow: hidden; }
+#game { position: fixed; inset: 0 0 var(--bar-h) 0; z-index: 2; }
 
-#ui { position: fixed; inset: 0; pointer-events: none; color: var(--ink); }
+#ui { position: fixed; inset: 0; pointer-events: none; color: var(--ink); z-index: 10; }
 #ui > * { pointer-events: auto; }
 #ui [hidden] { display: none !important; }
 
@@ -951,8 +952,8 @@ html, body {
 }
 .scroll-map {
   position: relative;
-  width: min(920px, 100%, calc((100vh - var(--bar-h) - 24px) * 1600 / 978));
-  aspect-ratio: 1600 / 978;
+  width: min(920px, 100%, calc((100vh - var(--bar-h) - 24px) * 1600 / 900));
+  aspect-ratio: 1600 / 900;
   user-select: none;
   filter: drop-shadow(0 12px 24px rgba(16, 10, 4, 0.5));
 }
@@ -964,10 +965,10 @@ html, body {
 }
 .scroll-map-close {
   position: absolute;
-  top: 13.5%;
-  right: 11.5%;
-  width: 42px;
-  height: 42px;
+  top: 5.5%;
+  right: 4.5%;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -977,8 +978,11 @@ html, body {
   transition: transform 0.15s ease;
   z-index: 6;
 }
+.scroll-map-close svg { opacity: 0; }
 .scroll-map-close:hover {
-  transform: scale(1.18) rotate(6deg);
+  transform: scale(1.15);
+  background: radial-gradient(circle, rgba(255, 240, 190, 0.45) 0%, transparent 70%);
+  border-radius: 50%;
 }
 .scroll-pin {
   width: 8.5%;
@@ -1541,7 +1545,7 @@ html, body {
     padding: 8px 6px calc(var(--bar-h) + 8px);
   }
   .scroll-map {
-    width: min(100%, calc((100dvh - var(--bar-h) - 24px) * 1600 / 978));
+    width: min(100%, calc((100dvh - var(--bar-h) - 24px) * 1600 / 900));
   }
   .scroll-pin .pin-name {
     font-size: 9.5px;

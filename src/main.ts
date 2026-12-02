@@ -43,6 +43,7 @@ const game = new Phaser.Game({
   width: 960,
   height: 560,
   backgroundColor: '#1f3b4d',
+  transparent: true,
   disableContextMenu: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [BootScene, PlazaScene, PierScene, new HomeScene('Home', 'yard'), new HomeScene('House', 'house'), ...dataScenes],
