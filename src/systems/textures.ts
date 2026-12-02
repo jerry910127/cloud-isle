@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CELL, FURNITURE, FurnitureDef, footprint } from '../data/furniture';
 import { NPCS, NpcLook } from '../data/npcs';
 import { CLOTHES_BY_ID, DEFAULT_OUTFIT, Outfit, Slot, WORN } from '../data/clothes';
+import { COLLECTIBLES, Collectible } from '../data/items';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -14,6 +15,8 @@ export function shade(c: number, f: number) {
 
 export function generateTextures(scene: Phaser.Scene) {
   const g = scene.add.graphics();
+
+  drawItemIcons(g);
 
   g.fillStyle(0x000000, 0.22);
   g.fillEllipse(18, 6, 36, 12);
@@ -677,4 +680,121 @@ function drawFurniture(g: G, def: FurnitureDef, rot: 0 | 1, W: number, D: number
       break;
     }
   }
+}
+
+// ---------- backpack item icons (48x48, drawn at 2x) ----------
+
+function drawItemIcons(g: G) {
+  const icon = (key: string, draw: () => void) => {
+    g.clear();
+    g.scaleCanvas(2, 2);
+    draw();
+    g.generateTexture(key, 96, 96);
+    g.clear();
+  };
+
+  const envelope = (paper: number, flap: number) => {
+    g.fillStyle(0x000000, 0.1);
+    g.fillRoundedRect(7, 15, 36, 26, 4);
+    g.fillStyle(paper);
+    g.fillRoundedRect(5, 13, 36, 26, 4);
+    g.lineStyle(2, flap);
+    g.beginPath();
+    g.moveTo(7, 15);
+    g.lineTo(23, 28);
+    g.lineTo(39, 15);
+    g.strokePath();
+  };
+
+  icon('item_letter', () => {
+    envelope(0xfdf8ef, 0xc9a275);
+    g.fillStyle(0xe85d3f);
+    g.fillRect(32, 17, 6, 7);
+  });
+  icon('item_registered', () => {
+    envelope(0xfdf8ef, 0x2f6f8f);
+    g.fillStyle(0xe85d3f);
+    g.fillCircle(23, 30, 6);
+    g.fillStyle(0xf8e08e);
+    g.fillCircle(23, 30, 2.5);
+  });
+  icon('item_postcard', () => {
+    g.fillStyle(0x000000, 0.1);
+    g.fillRoundedRect(7, 13, 36, 26, 3);
+    g.fillStyle(0xbfe3f2);
+    g.fillRoundedRect(5, 11, 36, 26, 3);
+    g.fillStyle(0x9ed36a);
+    g.fillRect(5, 28, 36, 9);
+    g.fillStyle(0xf2c14e);
+    g.fillCircle(31, 19, 4);
+    g.fillStyle(0xffffff);
+    for (const [x, y] of [[11, 16], [16, 21], [22, 15]]) g.fillCircle(x, y, 1.4);
+    g.lineStyle(2, 0xfdf8ef);
+    g.strokeRoundedRect(5, 11, 36, 26, 3);
+  });
+  icon('item_order', () => {
+    g.fillStyle(0x000000, 0.1);
+    g.fillRoundedRect(13, 7, 26, 36, 3);
+    g.fillStyle(0xfdf8ef);
+    g.fillRoundedRect(11, 5, 26, 36, 3);
+    g.fillStyle(0x5fae5a);
+    g.fillRect(11, 5, 26, 7);
+    g.fillStyle(0xc9a275);
+    for (let y = 17; y < 38; y += 5) g.fillRect(15, y, 18, 2);
+  });
+  icon('item_parcel', () => {
+    g.fillStyle(0x000000, 0.1);
+    g.fillRoundedRect(8, 12, 34, 30, 3);
+    g.fillStyle(0xd9a066);
+    g.fillRoundedRect(6, 10, 34, 30, 3);
+    g.fillStyle(0xb5824f);
+    g.fillRect(6, 10, 34, 8);
+    g.fillStyle(0xe85d3f);
+    g.fillRect(20, 10, 6, 30);
+    g.fillStyle(0xfdf8ef);
+    g.fillRect(9, 24, 9, 6);
+  });
+
+  for (const c of COLLECTIBLES) icon(`item_${c.id}`, () => drawCollectible(g, c));
+}
+
+function drawCollectible(g: G, c: Collectible) {
+  if (c.kind === 'boot') {
+    g.fillStyle(c.color);
+    g.fillRoundedRect(14, 8, 15, 26, 3);
+    g.fillRoundedRect(10, 28, 28, 11, 5);
+    g.fillStyle(c.accent);
+    g.fillRect(14, 8, 15, 4);
+    g.fillRect(10, 36, 28, 3);
+    g.fillStyle(0x6fbcd3, 0.8);
+    g.fillCircle(35, 12, 2.5);
+    g.fillCircle(38, 19, 1.8);
+    return;
+  }
+  const puffer = c.id === 'fish-puffer';
+  // tail
+  g.fillStyle(c.accent);
+  g.fillTriangle(34, 24, 44, 15, 44, 33);
+  // body
+  g.fillStyle(c.color);
+  if (puffer) g.fillCircle(21, 24, 13);
+  else g.fillEllipse(21, 24, 30, 17);
+  if (c.id === 'fish-rainbow') {
+    for (const [i, col] of [0xf2c14e, 0x5fae5a, 0x7fb3d5].entries()) {
+      g.fillStyle(col);
+      g.fillRect(14 + i * 5, 17, 3, 14);
+    }
+  }
+  if (puffer) {
+    g.fillStyle(c.accent);
+    for (const [x, y] of [[12, 13], [21, 10], [30, 13], [9, 24], [12, 35], [21, 38], [30, 35]]) g.fillCircle(x, y, 1.6);
+  }
+  // fin
+  g.fillStyle(c.accent);
+  g.fillTriangle(17, puffer ? 12 : 16, 25, puffer ? 12 : 16, 22, puffer ? 7 : 10);
+  // eye
+  g.fillStyle(0xffffff);
+  g.fillCircle(12, 21, 3.4);
+  g.fillStyle(0x3b2a20);
+  g.fillCircle(11.5, 21, 1.8);
 }

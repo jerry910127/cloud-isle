@@ -1,46 +1,451 @@
 import Phaser from 'phaser';
 import { Point } from '../systems/walker';
 import { state, persist } from '../systems/state';
-import { shade } from '../systems/textures';
 import * as ui from '../systems/ui';
 import { openShop } from '../systems/shop';
 import { WorldScene, FONT } from './WorldScene';
 import { marker } from '../systems/quests';
-import { openClothesShop } from '../systems/toolbar';
+import { openClothesShop, travel } from '../systems/toolbar';
+import { PLAZA_CELL, PLAZA_WALK } from '../data/plazaWalk';
+import { PLAZA_ANIM_SHEETS, BUTTERFLY_PATH } from '../data/plazaAnims';
 
-const TREES: Point[] = [
-  { x: 330, y: 318 }, { x: 590, y: 318 }, { x: 52, y: 540 }, { x: 910, y: 540 },
+const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
+
+const MUMU_POS: Point = { x: 280, y: 396 };
+const MUMU_SPOT: Point = { x: 330, y: 396 };
+
+const CLOTHES_DOOR_SPOT: Point = { x: 720, y: 360 };
+const TOP_DOOR_SPOT: Point = { x: 544, y: 76 };
+const ARCH_EXIT_SPOT: Point = { x: 122, y: 357 };
+const MAILBOX_SPOT: Point = { x: 88, y: 368 };
+const CASTLE_GATE_SPOT: Point = { x: 460, y: 342 };
+const MUSHROOM_SPOT: Point = { x: 200, y: 360 };
+const BOOK_SPOT: Point = { x: 344, y: 360 };
+const ICECREAM_SPOT: Point = { x: 824, y: 356 };
+
+const PIER_EXIT: Point = { x: 892, y: 432 };
+const LEFT_EXIT: Point = { x: 90, y: 419 };
+
+const STATIC_LAYERS: { key: string; file: string; depth: number }[] = [
+  { key: 'plaza_bg', file: 'scenes/Plaza/bg.svg', depth: -1 },
+  { key: 'plaza_fg_guards', file: 'scenes/Plaza/fg-guards.svg', depth: 2 },
+  { key: 'plaza_fg_castle', file: 'scenes/Plaza/fg-castle.svg', depth: 282 },
+  { key: 'plaza_fg_sign_left', file: 'scenes/Plaza/fg-sign-left.svg', depth: 351 },
+  { key: 'plaza_fg_statues', file: 'scenes/Plaza/fg-statues.svg', depth: 560 },
 ];
-const LAMPS: Point[] = [{ x: 300, y: 478 }, { x: 660, y: 478 }];
-const MAILBOX: Point = { x: 720, y: 356 };
-const FOUNTAIN: Point = { x: 480, y: 410 };
 
-const STALL = { x: 126, y: 420, w: 128, h: 56 }; // counter footprint on the ground
-const STALL_SPOT: Point = { x: 190, y: 500 };
+/** Original beacon_mc firework origins & SWF palette. */
+const FIREWORK_ORIGINS: Point[] = [
+  { x: 221, y: 104 },
+  { x: 441, y: 85 },
+  { x: 853, y: 90 },
+];
+const FIREWORK_COLORS = [0x1ad1ff, 0x55ddff, 0x1aff1a, 0x66ff55, 0xff22ea, 0xff55cc, 0xffffff];
 
-const CLOTHES_DOOR_SPOT: Point = { x: 162, y: 336 };
-const POST_DOOR_SPOT: Point = { x: 770, y: 336 };
-const PIER_EXIT: Point = { x: 900, y: 432 };
-const FOREST_EXIT: Point = { x: 36, y: 408 };
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: number;
+  life: number;
+  maxLife: number;
+  size: number;
+}
+
+interface Rocket {
+  x: number;
+  y: number;
+  targetY: number;
+  vy: number;
+  color: number;
+  trail: Point[];
+}
 
 export class PlazaScene extends WorldScene {
+  private butterfly?: Phaser.GameObjects.Sprite;
+  private butterflyClock = 0;
+  private fwGraphics?: Phaser.GameObjects.Graphics;
+  private rockets: Rocket[] = [];
+  private sparks: Spark[] = [];
+  private fireworksCooldown = 0;
+
   constructor() {
-    super('Plaza', '雲島廣場', { cell: 24, cols: 40, rows: 9, oy: 324 });
+    super('Plaza', '摩爾城堡', {
+      cell: PLAZA_CELL,
+      cols: PLAZA_WALK[0].length,
+      rows: PLAZA_WALK.length,
+      oy: 0,
+    });
+  }
+
+  preload() {
+    for (const l of STATIC_LAYERS) {
+      if (!this.textures.exists(l.key)) {
+        this.load.image(l.key, assetUrl(l.file));
+      }
+    }
+    for (const s of Object.values(PLAZA_ANIM_SHEETS)) {
+      if (!this.textures.exists(s.key)) {
+        this.load.spritesheet(s.key, assetUrl(s.file), {
+          frameWidth: s.fw,
+          frameHeight: s.fh,
+        });
+      }
+    }
   }
 
   protected spawn(from?: string): Point {
-    if (from === 'Pier') return { x: PIER_EXIT.x - 24, y: PIER_EXIT.y };
-    if (from === 'Forest') return { x: FOREST_EXIT.x + 36, y: FOREST_EXIT.y };
-    return { x: 480, y: 500 };
+    if (from === 'Pier') return { x: PIER_EXIT.x - 32, y: PIER_EXIT.y };
+    if (from === 'LovePlaza' || from === 'Forest') return { x: LEFT_EXIT.x + 40, y: LEFT_EXIT.y + 16 };
+    if (from === 'CastleHall') return { x: 464, y: 372 };
+    if (from === 'CastleUpper') return { x: 544, y: 96 };
+    if (from === 'SnowFoot') return { x: 120, y: 300 };
+    if (from === 'HappyFarm') return { x: 208, y: 468 };
+    return { x: 480, y: 456 };
   }
 
   protected build() {
-    this.drawBackdrop();
-    this.drawProps();
+    this.butterfly = undefined;
+    this.butterflyClock = 0;
+    this.rockets = [];
+    this.sparks = [];
+    this.fireworksCooldown = 0;
 
-    this.addHotspot(76, 220, 172, 100, CLOTHES_DOOR_SPOT, () => openClothesShop());
-    this.addHotspot(749, 251, 42, 70, POST_DOOR_SPOT, () => ui.toast('郵局還在整理信件，下次再來吧！'));
-    this.addHotspot(STALL.x - 6, 356, STALL.w + 12, STALL.y + STALL.h - 356, STALL_SPOT, () => {
+    for (const l of STATIC_LAYERS) {
+      if (this.textures.exists(l.key)) {
+        this.add.image(0, 0, l.key).setOrigin(0).setDisplaySize(960, 560).setDepth(l.depth);
+      }
+    }
+
+    this.registerAnims();
+
+    // Animated doors & castle gate (behind fg-guards / fg-castle)
+    const gate = this.placeAnim('anim_gate', 0.5);
+    const doorRight = this.placeAnim('anim_door_right', 0.5);
+    const doorTop = this.placeAnim('anim_door_top', 0.5);
+
+    // Animated interactive props (depth-sorted)
+    const mailbox = this.placeAnim('anim_mailbox', 313);
+    const mushroom = this.placeAnim('anim_mushroom', 332);
+    const book = this.placeAnim('anim_book', 337);
+
+    // Right ice-cream tower window warm light (recreates bg_mc/d58 glow)
+    const windowGlow = this.add.graphics().setDepth(0.8).setAlpha(0);
+    windowGlow.fillStyle(0xfff0b3, 0.72);
+    windowGlow.fillRoundedRect(852, 211, 20, 32, 6);
+
+    // 雲裳服飾店 (right castle wooden door: opens on hover)
+    const clothesZone = this.addHotspot(694, 238, 72, 92, CLOTHES_DOOR_SPOT, () => openClothesShop());
+    this.addHoverLabel(clothesZone, 730, 224, '雲裳服飾店', '#7a4fa8', 290);
+    clothesZone.on('pointerover', () => doorRight?.setFrame(1));
+    clothesZone.on('pointerout', () => doorRight?.setFrame(0));
+
+    // 二樓城堡木門 (upper balcony door -> CastleUpper)
+    const topDoorZone = this.addHotspot(516, 4, 62, 72, TOP_DOOR_SPOT, () => {
+      if (this.scene.get('CastleUpper')) travel('CastleUpper');
+      else this.player.say('二樓城堡書房正在整理藏書，等會再進來吧！');
+    });
+    this.addHoverLabel(topDoorZone, 546, 86, '城堡二樓', '#4a2f1a', 290);
+    topDoorZone.on('pointerover', () => doorTop?.setFrame(1));
+    topDoorZone.on('pointerout', () => doorTop?.setFrame(0));
+
+    // 左側石拱門通道 -> 摩爾拉雅山腳 (Map_10001.xml: go_4 Ex=122 Ey=357)
+    if (this.scene.get('SnowFoot')) {
+      const archZone = this.addHotspot(64, 140, 108, 118, ARCH_EXIT_SPOT, () => travel('SnowFoot'));
+      this.addHoverLabel(archZone, 116, 178, '摩爾拉雅山腳 ↑', '#4a2f1a', 290);
+    }
+
+    // 右側冰淇淋塔樓窗戶 (window lights up on hover)
+    const iceZone = this.addHotspot(842, 200, 68, 78, ICECREAM_SPOT, () =>
+      this.player.say('冰淇淋小屋飄出香甜的奶油香氣～'),
+    );
+    iceZone.on('pointerover', () => this.tweens.add({ targets: windowGlow, alpha: 1, duration: 160 }));
+    iceZone.on('pointerout', () => this.tweens.add({ targets: windowGlow, alpha: 0, duration: 220 }));
+
+    // 紅色郵筒 (envelope pops out on hover/click)
+    const mailZone = this.addHotspot(18, 196, 56, 78, MAILBOX_SPOT, () => {
+      this.playSmooth(mailbox, 'plaza_mailbox_open', 11, false);
+      ui.toast('郵局還在整理信件，下次再來吧！');
+    });
+    mailZone.on('pointerover', () => this.playSmooth(mailbox, 'plaza_mailbox_open', 11, false));
+    mailZone.on('pointerout', () => this.playSmooth(mailbox, 'plaza_mailbox_close', 11, true));
+
+    // 城堡正門鐵柵欄 (portcullis rises on hover; clicking enters CastleHall!)
+    const gateZone = this.addHotspot(404, 196, 112, 112, CASTLE_GATE_SPOT, () => {
+      this.playSmooth(gate, 'plaza_gate_open', 10, false);
+      if (this.scene.get('CastleHall')) travel('CastleHall');
+      else {
+        this.launchFireworks();
+        this.player.say('城堡慶典煙火開囉！');
+      }
+    });
+    this.addHoverLabel(gateZone, 460, 212, '城堡大廳', '#7a3520', 290);
+    gateZone.on('pointerover', () => this.playSmooth(gate, 'plaza_gate_open', 10, false));
+    gateZone.on('pointerout', () => this.playSmooth(gate, 'plaza_gate_close', 10, true));
+
+    // 城堡「M」盾牌：點一下立即施放三座塔樓煙火
+    const shieldZone = this.addHotspot(414, 134, 92, 62, CASTLE_GATE_SPOT, () => {
+      this.launchFireworks();
+      this.player.say('城堡慶典煙火開囉！');
+    });
+    shieldZone.on('pointerdown', () => this.launchFireworks());
+
+    // 問號菇 (bounces playfully on hover/click)
+    const mushZone = this.addHotspot(198, 266, 48, 68, MUSHROOM_SPOT, () => {
+      mushroom?.play('plaza_mushroom_bounce');
+      this.player.say('這朵問號菇彈得好高喔！');
+    });
+    mushZone.on('pointerover', () => {
+      if (mushroom && !mushroom.anims.isPlaying) mushroom.play('plaza_mushroom_bounce');
+    });
+
+    // 書台 (green book opens & flips pages on hover/click)
+    const bookZone = this.addHotspot(320, 280, 48, 60, BOOK_SPOT, () => {
+      this.playSmooth(book, 'plaza_book_open', 5, false);
+      this.player.say('上面寫著「歡迎來到騎士廣場」～');
+    });
+    bookZone.on('pointerover', () => this.playSmooth(book, 'plaza_book_open', 5, false));
+    bookZone.on('pointerout', () => this.playSmooth(book, 'plaza_book_close', 5, true));
+
+    // Ambient animations: flying white butterfly + turret mini-knight blink + firework canvas
+    this.setupButterfly();
+    this.setupTurretKnightBlink();
+    this.fwGraphics = this.add.graphics().setDepth(850);
+
+    // 木木（雲朵家具舖）
+    this.addMumuShopkeeper();
+
+    // NPCs
+    this.addNpc('postmaster');
+    this.addNpc('tao');
+
+    // Exits aligned with Map_10001.xml & built-in wooden arrow signposts
+    const pierZone = this.addHotspot(884, 290, 76, 98, PIER_EXIT, () => travel('Pier'));
+    this.addHoverLabel(pierZone, 906, 376, '神秘湖碼頭 →', '#4a2f1a', 390);
+
+    if (this.scene.get('LovePlaza')) {
+      const leftZone = this.addHotspot(0, 276, 62, 92, LEFT_EXIT, () => travel('LovePlaza'));
+      this.addHoverLabel(leftZone, 46, 360, '← 愛心廣場', '#4a2f1a', 390);
+    } else if (this.scene.get('Forest')) {
+      const leftZone = this.addHotspot(0, 276, 62, 92, LEFT_EXIT, () => travel('Forest'));
+      this.addHoverLabel(leftZone, 46, 360, '← 彩虹瀑布', '#4a2f1a', 390);
+    }
+
+    if (!state.seenIntro) {
+      state.seenIntro = true;
+      persist();
+      ui.toast('歡迎來到雲島！先去郵筒旁邊找局長鷺伯，領你的第一份工作吧。', 5000);
+    }
+  }
+
+  update(t: number, dt: number) {
+    super.update(t, dt);
+    this.updateButterfly(dt);
+    this.updateFireworks(dt);
+  }
+
+  protected isBlocked(x: number, y: number) {
+    const c = Math.floor(x / PLAZA_CELL);
+    const r = Math.floor(y / PLAZA_CELL);
+    if (PLAZA_WALK[r]?.[c] !== '1') return true;
+    if (Math.abs(x - MUMU_POS.x) < 16 && Math.abs(y - MUMU_POS.y) < 14) return true;
+    return false;
+  }
+
+  private placeAnim(key: keyof typeof PLAZA_ANIM_SHEETS, depth: number) {
+    const def = PLAZA_ANIM_SHEETS[key];
+    if (!this.textures.exists(def.key)) return undefined;
+    return this.add.sprite(def.x, def.y, def.key, 0).setOrigin(0).setDepth(depth);
+  }
+
+  /** Plays a forward/reverse animation starting from the sprite's current frame (no jump on quick hover). */
+  private playSmooth(sprite: Phaser.GameObjects.Sprite | undefined, key: string, maxFrame: number, reverse: boolean) {
+    if (!sprite || !this.anims.exists(key)) return;
+    const cur = Phaser.Math.Clamp(Number(sprite.frame.name) || 0, 0, maxFrame);
+    const startFrame = reverse ? maxFrame - cur : cur;
+    if (startFrame >= maxFrame) {
+      sprite.anims.stop();
+      sprite.setFrame(reverse ? 0 : maxFrame);
+      return;
+    }
+    sprite.play({ key, startFrame });
+  }
+
+  private registerAnims() {
+    const def = (key: string, sheet: string, start: number, end: number, frameRate: number, repeat = 0) => {
+      if (this.anims.exists(key) || !this.textures.exists(sheet)) return;
+      this.anims.create({
+        key,
+        frames: this.anims.generateFrameNumbers(sheet, { start, end }),
+        frameRate,
+        repeat,
+      });
+    };
+    def('plaza_gate_open', 'anim_gate', 0, 10, 20);
+    def('plaza_gate_close', 'anim_gate', 10, 0, 20);
+    def('plaza_mailbox_open', 'anim_mailbox', 0, 11, 20);
+    def('plaza_mailbox_close', 'anim_mailbox', 11, 0, 22);
+    def('plaza_book_open', 'anim_book', 0, 5, 14);
+    def('plaza_book_close', 'anim_book', 5, 0, 16);
+    def('plaza_mushroom_bounce', 'anim_mushroom', 0, 8, 18);
+    def('plaza_butterfly_flap', 'anim_butterfly', 0, 5, 18, -1);
+  }
+
+  private setupButterfly() {
+    if (!this.textures.exists('anim_butterfly') || !BUTTERFLY_PATH.length) return;
+    const [x, y, sx, sy, rot] = BUTTERFLY_PATH[0];
+    this.butterfly = this.add.sprite(x, y, 'anim_butterfly', 0)
+      .setOrigin(0.5)
+      .setScale(sx, sy)
+      .setRotation(rot)
+      .setDepth(900);
+    this.butterfly.play('plaza_butterfly_flap');
+  }
+
+  private updateButterfly(dt: number) {
+    if (!this.butterfly || !BUTTERFLY_PATH.length) return;
+    const n = BUTTERFLY_PATH.length;
+    this.butterflyClock = (this.butterflyClock + (dt / 1000) * 20) % n;
+    const i0 = Math.floor(this.butterflyClock);
+    const i1 = (i0 + 1) % n;
+    const f = this.butterflyClock - i0;
+    const a = BUTTERFLY_PATH[i0];
+    const b = BUTTERFLY_PATH[i1];
+    this.butterfly.setPosition(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+    // Avoid interpolating across a flip sign change
+    if (Math.sign(a[2]) === Math.sign(b[2])) {
+      this.butterfly.setScale(a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f);
+      this.butterfly.setRotation(a[4] + (b[4] - a[4]) * f);
+    } else {
+      this.butterfly.setScale(b[2], b[3]);
+      this.butterfly.setRotation(b[4]);
+    }
+  }
+
+  /** Right-tower mini-knight eye blink (recreates cid=210 31-frame cycle). */
+  private setupTurretKnightBlink() {
+    const lids = this.add.graphics().setDepth(283);
+    lids.fillStyle(0xc8cfd6, 1);
+    lids.fillRect(881, 117.5, 3, 2.5);
+    lids.fillRect(886, 117.5, 3, 2.5);
+    lids.setVisible(false);
+    this.time.addEvent({
+      delay: 2600,
+      loop: true,
+      callback: () => {
+        lids.setVisible(true);
+        this.time.delayedCall(150, () => {
+          if (lids.scene) lids.setVisible(false);
+        });
+      },
+    });
+  }
+
+  /** Three-tower castle fireworks (recreates beacon_mc yanhou_1/2/3). */
+  private launchFireworks() {
+    if (this.fireworksCooldown > 0) return;
+    this.fireworksCooldown = 900;
+    FIREWORK_ORIGINS.forEach((origin, idx) => {
+      this.time.delayedCall(idx * 240, () => {
+        if (!this.sys.isActive()) return;
+        for (let k = 0; k < 2; k++) {
+          this.time.delayedCall(k * 160, () => {
+            if (!this.sys.isActive()) return;
+            const dx = (k === 0 ? -16 : 16) + Phaser.Math.Between(-8, 8);
+            const color = FIREWORK_COLORS[Phaser.Math.Between(0, FIREWORK_COLORS.length - 1)];
+            this.rockets.push({
+              x: origin.x + dx,
+              y: origin.y + 42,
+              targetY: origin.y - Phaser.Math.Between(24, 58),
+              vy: -Phaser.Math.Between(180, 230),
+              color,
+              trail: [],
+            });
+          });
+        }
+      });
+    });
+  }
+
+  private burstFirework(x: number, y: number, primary: number) {
+    const secondary = FIREWORK_COLORS[Phaser.Math.Between(0, FIREWORK_COLORS.length - 1)];
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+      const spd = 45 + Math.random() * 75;
+      const maxLife = 650 + Math.random() * 450;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 12,
+        color: i % 3 === 0 ? 0xffffff : i % 2 === 0 ? primary : secondary,
+        life: maxLife,
+        maxLife,
+        size: 1.8 + Math.random() * 1.8,
+      });
+    }
+  }
+
+  private updateFireworks(dt: number) {
+    if (this.fireworksCooldown > 0) this.fireworksCooldown = Math.max(0, this.fireworksCooldown - dt);
+    const g = this.fwGraphics;
+    if (!g) return;
+    if (!this.rockets.length && !this.sparks.length) {
+      g.clear();
+      return;
+    }
+
+    const sec = dt / 1000;
+    g.clear();
+
+    for (let i = this.rockets.length - 1; i >= 0; i--) {
+      const r = this.rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 7) r.trail.shift();
+      r.y += r.vy * sec;
+      for (let j = 0; j < r.trail.length; j++) {
+        const pt = r.trail[j];
+        g.fillStyle(r.color, ((j + 1) / r.trail.length) * 0.7);
+        g.fillCircle(pt.x, pt.y, 1.8);
+      }
+      g.fillStyle(0xffffff, 0.95);
+      g.fillCircle(r.x, r.y, 2.5);
+      if (r.y <= r.targetY) {
+        this.burstFirework(r.x, r.y, r.color);
+        this.rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      sp.vx *= 0.97;
+      sp.vy = sp.vy * 0.97 + 68 * sec;
+      sp.x += sp.vx * sec;
+      sp.y += sp.vy * sec;
+      const alpha = Math.min(1, (sp.life / sp.maxLife) * 1.3);
+      g.fillStyle(sp.color, alpha);
+      g.fillCircle(sp.x, sp.y, sp.size * (0.4 + 0.6 * (sp.life / sp.maxLife)));
+    }
+  }
+
+  private addMumuShopkeeper() {
+    const { x, y } = MUMU_POS;
+    this.add.image(x, y, 'shadow').setDepth(y - 0.1);
+    const img = this.add.image(x, y + 2, 'npc_mumu').setOrigin(0.5, 1).setDepth(y);
+    this.tweens.add({ targets: img, scaleY: 1.03, duration: 980, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.text(x, y + 8, '木木 · 雲朵家具舖', {
+      fontFamily: FONT, fontSize: '12px', color: '#3f7a3a', fontStyle: 'bold',
+      backgroundColor: 'rgba(255,250,240,0.88)', padding: { x: 5, y: 1 }, resolution: 2,
+    }).setOrigin(0.5, 0).setDepth(y + 0.2);
+    this.addMarker('mumu', x, y - 70);
+    this.addHotspot(x - 24, y - 64, 48, 80, MUMU_SPOT, () => {
       // mail for the shopkeeper is handed over first; otherwise open the shop
       if (marker('mumu') === '✉') {
         void this.talkTo('mumu');
@@ -49,269 +454,25 @@ export class PlazaScene extends WorldScene {
       this.input.enabled = false;
       openShop(this, () => { this.input.enabled = true; });
     });
-    this.addMarker('mumu', STALL.x + STALL.w / 2 + 18, STALL.y - 46);
-    this.addNpc('postmaster');
-    this.addNpc('tao');
-    this.addExit(918, 446, '浪花碼頭', 'right', PIER_EXIT, 'Pier');
-    if (this.scene.get('Forest')) this.addExit(44, 404, '松果森林', 'left', FOREST_EXIT, 'Forest');
-
-    if (!state.seenIntro) {
-      state.seenIntro = true;
-      persist();
-      ui.toast('歡迎來到雲島！先去郵局門口找局長鷺伯，領你的第一份工作吧。', 5000);
-    }
   }
 
-  protected isBlocked(x: number, y: number) {
-    if (((x - FOUNTAIN.x) / 130) ** 2 + ((y - FOUNTAIN.y) / 48) ** 2 < 1) return true;
-    if (TREES.some((t) => Math.hypot(x - t.x, (y - t.y) * 1.6) < 30)) return true;
-    if (LAMPS.some((l) => Math.hypot(x - l.x, y - l.y) < 14)) return true;
-    if (Math.hypot(x - MAILBOX.x, y - MAILBOX.y) < 18) return true;
-    if (x > STALL.x - 6 && x < STALL.x + STALL.w + 6 && y > STALL.y - 6 && y < STALL.y + STALL.h + 4) return true;
-    return false;
-  }
-
-  private drawBackdrop() {
-    const g = this.add.graphics().setDepth(0);
-    // sky and sea
-    g.fillStyle(0xbfe3f2);
-    g.fillRect(0, 0, 960, 170);
-    g.fillStyle(0xffffff, 0.9);
-    for (const [x, y, s] of [[120, 60, 1], [420, 40, 1.3], [780, 70, 0.9]]) {
-      g.fillEllipse(x, y, 90 * s, 26 * s);
-      g.fillEllipse(x + 26 * s, y - 10 * s, 60 * s, 26 * s);
-    }
-    g.fillStyle(0x7cc4d8);
-    g.fillRect(0, 150, 960, 90);
-    g.fillStyle(0xe9f6fa, 0.8);
-    for (let i = 0; i < 14; i++) g.fillRect(30 + i * 68, 172 + (i % 3) * 18, 18, 2);
-    // island grass
-    g.fillStyle(0x9ed36a);
-    g.fillRoundedRect(-40, 214, 1040, 400, 60);
-    g.fillStyle(0x8cc45a);
-    for (let i = 0; i < 40; i++) g.fillEllipse((i * 97) % 960, 340 + ((i * 53) % 210), 14, 5);
-    // stone plaza
-    g.fillStyle(0xe8dcc0);
-    g.fillEllipse(480, 440, 840, 230);
-    g.lineStyle(2, 0xd6c6a5);
-    g.strokeEllipse(480, 440, 840, 230);
-    g.strokeEllipse(480, 430, 520, 150);
-    // path to home door
-    g.fillStyle(0xe8dcc0);
-    g.fillRect(138, 316, 48, 30);
-
-    this.drawHouse(g);
-    this.drawPostOffice(g);
-  }
-
-  /** 雲裳服飾店 — the clothing shop. */
-  private drawHouse(g: Phaser.GameObjects.Graphics) {
-    const roof = 0xb38bd6;
-    g.fillStyle(0xfbeee6);
-    g.fillRect(62, 172, 200, 148);
-    g.lineStyle(3, 0xe6cfc2);
-    g.strokeRect(62, 172, 200, 148);
-    g.fillStyle(roof);
-    g.fillTriangle(40, 176, 284, 176, 162, 92);
-    g.fillStyle(shade(roof, 0.8));
-    g.fillRect(40, 172, 244, 8);
-    // round window in the gable with a little button motif
-    g.fillStyle(0xfdf8ef);
-    g.fillCircle(162, 140, 16);
-    g.fillStyle(0xf29a8e);
-    g.fillCircle(162, 140, 9);
-    g.fillStyle(0xfdf8ef);
-    for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) g.fillCircle(162 + dx, 140 + dy, 1.6);
-
-    // display windows with clothes on hangers
-    for (const wx of [78, 200]) {
-      g.fillStyle(0xe4f2f7);
-      g.fillRect(wx, 222, 46, 62);
-      g.lineStyle(3, 0xffffff);
-      g.strokeRect(wx, 222, 46, 62);
-      g.lineStyle(2, 0x8b5e3c);
-      g.lineBetween(wx + 4, 232, wx + 42, 232);
-    }
-    const shirt = (x: number, color: number) => {
-      g.lineStyle(1.5, 0x6b5a4a);
-      g.lineBetween(x, 232, x, 236);
-      g.fillStyle(color);
-      g.fillRect(x - 7, 238, 14, 18);
-      g.fillTriangle(x - 7, 238, x - 13, 246, x - 7, 247);
-      g.fillTriangle(x + 7, 238, x + 13, 246, x + 7, 247);
-    };
-    const dress = (x: number, color: number) => {
-      g.lineStyle(1.5, 0x6b5a4a);
-      g.lineBetween(x, 232, x, 236);
-      g.fillStyle(color);
-      g.fillRect(x - 5, 238, 10, 10);
-      g.fillTriangle(x - 5, 247, x + 5, 247, x + 12, 270);
-      g.fillTriangle(x - 5, 247, x - 12, 270, x + 12, 270);
-    };
-    shirt(91, 0xf2c14e);
-    dress(112, 0xf29a8e);
-    dress(212, 0x7fb3d5);
-    shirt(233, 0x5fae5a);
-
-    // striped awning over the door
-    for (let i = 0; i < 6; i++) {
-      const x = 130 + i * 11;
-      g.fillStyle(i % 2 ? 0xfdf8ef : 0xf29a8e);
-      g.fillRect(x, 232, 11, 12);
-      g.fillCircle(x + 5.5, 244, 5.5);
-    }
-    // door
-    g.fillStyle(0x8b5e3c);
-    g.fillRoundedRect(139, 252, 46, 68, { tl: 20, tr: 20, bl: 0, br: 0 });
-    g.fillStyle(0xbfe3f2);
-    g.fillRoundedRect(147, 260, 30, 20, { tl: 12, tr: 12, bl: 2, br: 2 });
-    g.fillStyle(0xf2c14e);
-    g.fillCircle(176, 292, 3);
-
-    // sign
-    g.fillStyle(0xfff6e0);
-    g.fillRoundedRect(104, 186, 116, 28, 8);
-    g.lineStyle(2, shade(roof, 0.85));
-    g.strokeRoundedRect(104, 186, 116, 28, 8);
-    this.add.text(162, 200, '雲裳服飾店', { fontFamily: FONT, fontSize: '15px', color: '#7a4fa8', fontStyle: 'bold', resolution: 2 })
-      .setOrigin(0.5).setDepth(1);
-  }
-
-  private drawPostOffice(g: Phaser.GameObjects.Graphics) {
-    g.fillStyle(0xfbe3d6);
-    g.fillRect(650, 182, 240, 138);
-    g.lineStyle(3, 0xe2c2ae);
-    g.strokeRect(650, 182, 240, 138);
-    g.fillStyle(0xd9534f);
-    g.fillTriangle(628, 186, 912, 186, 770, 112);
-    g.fillStyle(shade(0xd9534f, 0.8));
-    g.fillRect(628, 182, 284, 8);
-    g.fillStyle(0xfff6e0);
-    g.fillRoundedRect(712, 196, 116, 30, 8);
-    for (const wx of [668, 838]) {
-      g.fillStyle(0x8fd3e8);
-      g.fillRect(wx, 240, 36, 32);
-      g.lineStyle(3, 0xffffff);
-      g.strokeRect(wx, 240, 36, 32);
-    }
-    g.fillStyle(0x6b4a33);
-    g.fillRoundedRect(749, 252, 42, 68, { tl: 20, tr: 20, bl: 0, br: 0 });
-    this.add.text(770, 211, '雲島郵局', { fontFamily: FONT, fontSize: '15px', color: '#b23a22', fontStyle: 'bold', resolution: 2 })
-      .setOrigin(0.5).setDepth(1);
-  }
-
-  private drawStall() {
-    const { x, y, w, h } = STALL;
-    const base = y + h;
-    const g = this.add.graphics().setDepth(base);
-    g.fillStyle(0x000000, 0.14);
-    g.fillEllipse(x + w / 2, base, w + 24, 16);
-    // posts
-    g.fillStyle(0x8b5e3c);
-    g.fillRect(x + 4, y - 58, 6, h + 58);
-    g.fillRect(x + w - 10, y - 58, 6, h + 58);
-    // shopkeeper behind the counter (round-eared, green apron)
-    const kx = x + w / 2 + 18;
-    g.fillStyle(0x5fae5a);
-    g.fillRoundedRect(kx - 13, y - 16, 26, 22, 8);
-    g.fillStyle(0xd9a77a);
-    g.fillCircle(kx - 10, y - 38, 6);
-    g.fillCircle(kx + 10, y - 38, 6);
-    g.fillStyle(0xe8bf92);
-    g.fillCircle(kx, y - 28, 13);
-    g.fillStyle(0x3b2a20);
-    g.fillCircle(kx - 4, y - 29, 1.7);
-    g.fillCircle(kx + 4, y - 29, 1.7);
-    g.lineStyle(2, 0x3b2a20);
-    g.beginPath();
-    g.arc(kx, y - 25, 4, 0.2, Math.PI - 0.2);
-    g.strokePath();
-    // counter
-    g.fillStyle(0xb07a4a);
-    g.fillRect(x, y + 14, w, h - 14);
-    g.fillStyle(0xd9a066);
-    g.fillRect(x - 4, y, w + 8, 16);
-    g.fillStyle(0x9a6332);
-    for (let px = x + 14; px < x + w; px += 22) g.fillRect(px, y + 18, 2, h - 18);
-    // striped awning
-    const ay = y - 74;
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle(i % 2 ? 0xfdf8ef : 0x5fae5a);
-      g.fillRect(x - 8 + i * ((w + 16) / 8), ay, (w + 16) / 8 + 1, 20);
-      g.fillCircle(x - 8 + (i + 0.5) * ((w + 16) / 8), ay + 20, (w + 16) / 16);
-    }
-    // sign
-    g.fillStyle(0xfff6e0);
-    g.fillRoundedRect(x + 14, ay - 28, w - 28, 24, 8);
-    g.lineStyle(2, 0xd9b98a);
-    g.strokeRoundedRect(x + 14, ay - 28, w - 28, 24, 8);
-    this.add.text(x + w / 2, ay - 16, '雲朵家具舖', { fontFamily: FONT, fontSize: '14px', color: '#3f7a3a', fontStyle: 'bold', resolution: 2 })
-      .setOrigin(0.5).setDepth(base + 0.1);
-    // goods on the counter
-    this.add.image(x + 22, y + 12, 'plant_0').setOrigin(0.5, 1).setScale(0.6).setDepth(base + 0.1);
-    this.add.image(x + 48, y + 12, 'roundtable_0').setOrigin(0.5, 1).setScale(0.6).setDepth(base + 0.1);
-  }
-
-  private drawProps() {
-    // fountain
-    const f = this.add.graphics().setDepth(FOUNTAIN.y + 30);
-    f.fillStyle(0xbdb29c);
-    f.fillEllipse(FOUNTAIN.x, FOUNTAIN.y + 8, 250, 92);
-    f.fillStyle(0xcfc6b4);
-    f.fillEllipse(FOUNTAIN.x, FOUNTAIN.y, 250, 86);
-    f.fillStyle(0x8fd3e8);
-    f.fillEllipse(FOUNTAIN.x, FOUNTAIN.y - 2, 214, 62);
-    f.fillStyle(0xcfc6b4);
-    f.fillRect(FOUNTAIN.x - 9, FOUNTAIN.y - 46, 18, 44);
-    f.fillEllipse(FOUNTAIN.x, FOUNTAIN.y - 46, 50, 16);
-    const spray = this.add.graphics().setDepth(FOUNTAIN.y + 31);
-    this.tweens.addCounter({
-      from: 0, to: 1, duration: 900, repeat: -1,
-      onUpdate: (tw) => {
-        const v = tw.getValue() ?? 0;
-        spray.clear();
-        spray.fillStyle(0xe9f6fa, 0.9);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const t = (v + i / 6) % 1;
-          spray.fillCircle(FOUNTAIN.x + Math.cos(a) * 30 * t, FOUNTAIN.y - 56 + 40 * t * t - 20 * t, 3);
-        }
-      },
+  private addHoverLabel(zone: Phaser.GameObjects.Zone, x: number, y: number, text: string, color: string, depth: number) {
+    const lbl = this.add.text(x, y, text, {
+      fontFamily: FONT,
+      fontSize: '13px',
+      color,
+      fontStyle: 'bold',
+      backgroundColor: 'rgba(255,248,232,0.92)',
+      padding: { x: 6, y: 2 },
+      resolution: 2,
+    }).setOrigin(0.5).setDepth(depth).setAlpha(0);
+    zone.on('pointerover', () => {
+      this.tweens.killTweensOf(lbl);
+      this.tweens.add({ targets: lbl, alpha: 1, duration: 120 });
     });
-
-    for (const t of TREES) {
-      const g = this.add.graphics().setDepth(t.y);
-      g.fillStyle(0x000000, 0.15);
-      g.fillEllipse(t.x, t.y, 56, 16);
-      g.fillStyle(0x8b5e3c);
-      g.fillRect(t.x - 7, t.y - 40, 14, 40);
-      g.fillStyle(0x4f9a4a);
-      g.fillCircle(t.x - 20, t.y - 52, 22);
-      g.fillCircle(t.x + 20, t.y - 54, 22);
-      g.fillCircle(t.x, t.y - 78, 26);
-      g.fillStyle(0x6cbf5e);
-      g.fillCircle(t.x - 6, t.y - 82, 12);
-    }
-
-    for (const l of LAMPS) {
-      const g = this.add.graphics().setDepth(l.y);
-      g.fillStyle(0x4f4236);
-      g.fillRect(l.x - 3, l.y - 70, 6, 70);
-      g.fillEllipse(l.x, l.y, 20, 8);
-      g.fillStyle(0xffe08a);
-      g.fillCircle(l.x, l.y - 76, 10);
-      g.fillStyle(0xfff3c4, 0.3);
-      g.fillCircle(l.x, l.y - 76, 18);
-    }
-
-    this.drawStall();
-
-    const m = this.add.graphics().setDepth(MAILBOX.y);
-    m.fillStyle(0x4f4236);
-    m.fillRect(MAILBOX.x - 3, MAILBOX.y - 22, 6, 22);
-    m.fillStyle(0xe85d3f);
-    m.fillRoundedRect(MAILBOX.x - 14, MAILBOX.y - 50, 28, 30, { tl: 12, tr: 12, bl: 2, br: 2 });
-    m.fillStyle(0x3b2a20);
-    m.fillRect(MAILBOX.x - 8, MAILBOX.y - 40, 16, 3);
+    zone.on('pointerout', () => {
+      this.tweens.killTweensOf(lbl);
+      this.tweens.add({ targets: lbl, alpha: 0, duration: 140 });
+    });
   }
 }

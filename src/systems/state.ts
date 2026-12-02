@@ -33,8 +33,14 @@ export interface SaveData {
   outfit: Outfit;
   /** clothing bought with coins (free items are always owned) */
   clothes: string[];
+  /** 搜集品: collectible id → how many you have */
+  collection: Record<string, number>;
   /** name shown on the character card */
   name: string;
+  /** 8-digit islander number shown on the profile card */
+  islanderId: string;
+  /** day the player first arrived, YYYY-MM-DD */
+  joined: string;
   /** old combined home plot (house + garden); split into house / yard on load */
   home?: HomeMap;
   /** 小屋 interior; furniture inside it is `placed` */
@@ -45,6 +51,12 @@ export interface SaveData {
 }
 
 const KEY = 'cloud-isle-save-v1';
+
+const newIslanderId = () => String(Math.floor(10_000_000 + Math.random() * 90_000_000));
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 function defaults(): SaveData {
   return {
@@ -61,7 +73,10 @@ function defaults(): SaveData {
     quests: { active: [], done: [], delivered: 0 },
     outfit: { ...DEFAULT_OUTFIT },
     clothes: [],
+    collection: {},
     name: '小郵差',
+    islanderId: newIslanderId(),
+    joined: today(),
     yardPlaced: [],
   };
 }
@@ -75,6 +90,8 @@ function load(): SaveData {
         const s: SaveData = { ...defaults(), ...d };
         s.outfit = normalizeOutfit(d.outfit);
         s.clothes = (s.clothes ?? []).map((id) => (id === 'acc-scarf' ? 'neck-scarf' : id));
+        // saves from before the profile card: keep the generated number and date
+        if (!d.islanderId || !d.joined) localStorage.setItem(KEY, JSON.stringify(s));
         return s;
       }
     }

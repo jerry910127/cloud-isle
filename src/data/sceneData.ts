@@ -23,7 +23,7 @@ export interface SceneExit extends Rect {
   spot: Pt;
 }
 
-export type HotspotAction = 'say' | 'toast' | 'shop' | 'fish';
+export type HotspotAction = 'say' | 'toast' | 'shop' | 'fish' | 'clothes';
 
 /** Click area that does something once the player walks to `spot`. */
 export interface SceneHotspot extends Rect {
@@ -46,6 +46,24 @@ export interface SceneLayer {
   x: number;
   y: number;
   baseline: number;
+}
+
+/** A sprite-sheet animation exported from a Flash SWF or custom frames. */
+export interface SceneAnim {
+  image: string;
+  x: number;
+  y: number;
+  fw: number;
+  fh: number;
+  frames: number;
+  baseline: number;
+  /** 'loop' = always plays; 'toggle' = frame 1 on hover; 'hover' = play forward/reverse on hover; 'click' = play once on hover/click */
+  mode: 'loop' | 'toggle' | 'hover' | 'click';
+  fps?: number;
+  hit?: Rect;
+  spot?: Pt;
+  action?: HotspotAction;
+  text?: string;
 }
 
 /** Where the player appears; `from` is the scene they came from ('' = default). */
@@ -72,6 +90,7 @@ export interface SceneData {
   hotspots: SceneHotspot[];
   npcs: SceneNpc[];
   layers: SceneLayer[];
+  anims?: SceneAnim[];
   /** position on the world map in percent (0–100) */
   map?: Pt;
 }
@@ -83,6 +102,7 @@ export const HOTSPOT_ACTIONS: { value: HotspotAction; label: string }[] = [
   { value: 'say', label: '角色說話' },
   { value: 'toast', label: '畫面提示' },
   { value: 'shop', label: '打開家具舖' },
+  { value: 'clothes', label: '打開服飾店' },
   { value: 'fish', label: '釣魚' },
 ];
 

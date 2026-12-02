@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# reference assets from the original game (not part of this project)
+素材/

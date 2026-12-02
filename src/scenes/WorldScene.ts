@@ -6,16 +6,10 @@ import * as ui from '../systems/ui';
 import { attachToolbar, travel } from '../systems/toolbar';
 import { NPCS, NpcId } from '../data/npcs';
 import { marker, talk } from '../systems/quests';
+import { COLLECTIBLES } from '../data/items';
 
 export const FONT = '"Noto Sans TC", "Microsoft JhengHei", sans-serif';
 
-const CATCHES = [
-  { name: '小沙丁魚', coins: 6, weight: 40 },
-  { name: '藍鰭小魚', coins: 12, weight: 28 },
-  { name: '圓滾河豚', coins: 20, weight: 14 },
-  { name: '彩虹魚', coins: 40, weight: 6 },
-  { name: '舊靴子', coins: 0, weight: 12 },
-];
 
 export interface WalkGrid {
   cell: number;
@@ -150,18 +144,22 @@ export abstract class WorldScene extends Phaser.Scene {
     const wait = Phaser.Math.Between(1600, 3200);
     this.time.delayedCall(wait, () => {
       rod.destroy();
-      const total = CATCHES.reduce((a, c) => a + c.weight, 0);
+      const total = COLLECTIBLES.reduce((a, c) => a + c.weight, 0);
       let roll = Math.random() * total;
-      const got = CATCHES.find((c) => (roll -= c.weight) < 0) ?? CATCHES[0];
+      const got = COLLECTIBLES.find((c) => (roll -= c.weight) < 0) ?? COLLECTIBLES[0];
+      // every catch goes into the backpack's 搜集品
+      const first = !state.collection[got.id];
+      state.collection[got.id] = (state.collection[got.id] ?? 0) + 1;
       if (got.coins > 0) {
         state.coins += got.coins;
-        persist();
         ui.setCoins(state.coins);
         this.player.say(`釣到${got.name}！`, false, 2500);
-        ui.toast(`釣到${got.name}，賣給漁販拿到 ${got.coins} 金幣`);
+        ui.toast(`釣到${got.name}，漁販給你 ${got.coins} 金幣${first ? '　·　新的搜集品！' : ''}`);
       } else {
         this.player.say(`咦…是${got.name}`, false, 2500);
+        if (first) ui.toast(`${got.name}放進背包的搜集品了`);
       }
+      persist();
       this.busy = false;
     });
   }
