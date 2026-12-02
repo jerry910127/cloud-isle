@@ -79,6 +79,7 @@ function sceneEditorSave(): Plugin {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [sceneEditorSave()],
   build: {
     rollupOptions: {

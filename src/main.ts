@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { generateTextures } from './systems/textures';
+import { loadCustomFurniture } from './systems/customFurniture';
 import { PlazaScene } from './scenes/PlazaScene';
 import { HomeScene } from './scenes/HomeScene';
 import { PierScene } from './scenes/PierScene';
@@ -29,7 +30,10 @@ class BootScene extends Phaser.Scene {
     generateTextures(this);
     // ?scene=Forest opens a scene directly (used by the scene editor's "在遊戲中開啟")
     const want = new URLSearchParams(location.search).get('scene');
-    this.scene.start(want && want !== 'Boot' && this.scene.get(want) ? want : 'Plaza');
+    // player-uploaded furniture lives in IndexedDB; load it before any home scene starts
+    void loadCustomFurniture(this.textures).finally(() => {
+      this.scene.start(want && want !== 'Boot' && this.scene.get(want) ? want : 'Plaza');
+    });
   }
 }
 

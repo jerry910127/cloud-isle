@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { CELL, FURNITURE, FURNITURE_BY_ID, footprint } from '../data/furniture';
+import { CUSTOM_FURNITURE } from '../systems/customFurniture';
+import { openUpload } from '../systems/uploadFurniture';
 import { TERRAIN_BY_CH, WALL_BY_CH, HomeMap, PlotKind, PALETTE, inBuilding, houseDoorStep } from '../data/homeMap';
 import { state, persist, Placed, ensureHouse, ensureYard } from '../systems/state';
 import { findPath, Cell } from '../systems/pathfind';
@@ -134,7 +136,7 @@ export class HomeScene extends Phaser.Scene {
     this.drawGrid();
     this.drawBuilding();
 
-    for (const def of FURNITURE) this.thumbs[def.id] = this.textures.getBase64(`${def.id}_0`);
+    for (const def of [...FURNITURE, ...CUSTOM_FURNITURE]) this.thumbs[def.id] = this.textures.getBase64(`${def.id}_0`);
     for (const p of this.items) this.addSprite(p);
 
     const step = houseDoorStep(home);
@@ -596,9 +598,12 @@ export class HomeScene extends Phaser.Scene {
 
   private refreshPanel() {
     if (!this.editing) return;
-    const items = FURNITURE.filter((d) => (state.inventory[d.id] ?? 0) > 0).map((d) => ({
-      id: d.id, name: d.name, count: state.inventory[d.id], img: this.thumbs[d.id],
-    }));
+    const items = [
+      ...CUSTOM_FURNITURE.map((d) => ({ id: d.id, name: d.name, count: -1, img: this.thumbs[d.id] })),
+      ...FURNITURE.filter((d) => (state.inventory[d.id] ?? 0) > 0).map((d) => ({
+        id: d.id, name: d.name, count: state.inventory[d.id], img: this.thumbs[d.id],
+      })),
+    ];
     renderBuildPanel({
       tab: this.tab,
       terrain: this.terrainBrush,
@@ -617,6 +622,18 @@ export class HomeScene extends Phaser.Scene {
       onUndo: () => this.undo(),
       onRedo: () => this.redo(),
       onFurniture: (id) => this.startPlacing({ id, rot: 0 }),
+      onUpload: () => {
+        this.cancelPlacing();
+        openUpload(this, (addedId) => {
+          for (const d of CUSTOM_FURNITURE) this.thumbs[d.id] = this.textures.getBase64(`${d.id}_0`);
+          // a deleted item may have been placed here
+          for (const [uid, img] of this.sprites) {
+            if (!this.items.some((p) => p.uid === uid)) { img.destroy(); this.sprites.delete(uid); }
+          }
+          this.refreshPanel();
+          if (addedId) this.startPlacing({ id: addedId, rot: 0 });
+        });
+      },
     });
   }
 
@@ -672,8 +689,18 @@ export class HomeScene extends Phaser.Scene {
     this.ghostG.fillRect(OX + gx * CELL, OY + gy * CELL, fp.w * CELL, fp.h * CELL);
   }
 
+  /** Custom furniture can only turn if the player uploaded a rotated image. */
+  private canTurn(id: string) {
+    const c = FURNITURE_BY_ID[id]?.custom;
+    if (c && !c.rotatable) {
+      ui.toast('這件自製家具沒有上傳轉向圖，不能旋轉');
+      return false;
+    }
+    return true;
+  }
+
   private rotatePlacing() {
-    if (!this.placing) return;
+    if (!this.placing || !this.canTurn(this.placing.id)) return;
     this.placing.rot = this.placing.rot ? 0 : 1;
     this.ghost.setTexture(`${this.placing.id}_${this.placing.rot}`);
     this.setGhostCell(this.ghostCell.c, this.ghostCell.r);
@@ -692,7 +719,7 @@ export class HomeScene extends Phaser.Scene {
       this.addSprite(pl.from);
     } else {
       const p: Placed = { uid: state.nextUid++, id: pl.id, x: c, y: r, rot: pl.rot };
-      state.inventory[pl.id] = (state.inventory[pl.id] ?? 0) - 1;
+      if (!FURNITURE_BY_ID[pl.id].custom) state.inventory[pl.id] = (state.inventory[pl.id] ?? 0) - 1;
       this.items.push(p);
       this.addSprite(p);
     }
@@ -756,7 +783,7 @@ export class HomeScene extends Phaser.Scene {
 
   private rotateSelected() {
     const p = this.items.find((q) => q.uid === this.selected);
-    if (!p) return;
+    if (!p || !this.canTurn(p.id)) return;
     const rot: 0 | 1 = p.rot ? 0 : 1;
     if (!this.canPlace(p.id, rot, p.x, p.y, p.uid)) {
       ui.toast('旁邊空間不夠，轉不過來');
@@ -772,12 +799,13 @@ export class HomeScene extends Phaser.Scene {
     const p = this.items.find((q) => q.uid === this.selected);
     if (!p) return;
     this.items = this.items.filter((q) => q.uid !== p.uid);
-    state.inventory[p.id] = (state.inventory[p.id] ?? 0) + 1;
+    const custom = !!FURNITURE_BY_ID[p.id].custom;
+    if (!custom) state.inventory[p.id] = (state.inventory[p.id] ?? 0) + 1;
     this.removeSprite(p.uid);
     persist();
     this.deselect();
     this.refreshPanel();
-    ui.toast(`${FURNITURE_BY_ID[p.id].name}已收進背包`);
+    ui.toast(custom ? `收起了${FURNITURE_BY_ID[p.id].name}` : `${FURNITURE_BY_ID[p.id].name}已收進背包`);
   }
 
   // ---------- drawing ----------

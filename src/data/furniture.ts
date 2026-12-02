@@ -2,7 +2,9 @@ export const CELL = 48;
 
 export type FurnitureKind =
   | 'bed' | 'table' | 'chair' | 'sofa' | 'plant' | 'lamp' | 'rug' | 'shelf'
-  | 'roundtable' | 'aquarium' | 'wardrobe';
+  | 'roundtable' | 'aquarium' | 'wardrobe'
+  /** player-uploaded image, see docs/自製家具圖片規範.md */
+  | 'custom';
 
 export interface FurnitureDef {
   id: string;
@@ -17,6 +19,8 @@ export interface FurnitureDef {
   layer: 'floor' | 'object';
   colors: { top: number; front: number; accent: number };
   price: number;
+  /** set on player-uploaded furniture: free and unlimited, can rotate only with a rotated image */
+  custom?: { rotatable: boolean };
 }
 
 export const FURNITURE: FurnitureDef[] = [

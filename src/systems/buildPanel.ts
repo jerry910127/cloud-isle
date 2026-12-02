@@ -11,7 +11,10 @@ export interface BuildPanelProps {
   tool: BuildTool;
   canUndo: boolean;
   canRedo: boolean;
+  /** count -1 = player-made (unlimited) */
   furniture: { id: string; name: string; count: number; img: string }[];
+  /** opens the custom furniture upload window */
+  onUpload?: () => void;
   /** ground / wall chars this place offers (default: all) */
   terrainOptions?: string[];
   wallOptions?: string[];
@@ -75,6 +78,13 @@ export function renderBuildPanel(p: BuildPanelProps) {
 
   if (p.tab === 'furniture') {
     const list = el('div', 'panel-items');
+    if (p.onUpload) {
+      const up = el('button', 'card upload-card');
+      up.type = 'button';
+      up.append(el('span', 'plus', '＋'), el('span', 'card-name', '上傳自製家具'));
+      up.onclick = p.onUpload;
+      list.append(up);
+    }
     if (!p.furniture.length) {
       list.append(el('div', 'empty', '背包裡沒有家具了。點已擺好的家具可以移動、旋轉或收起；想要更多家具，可以去雲島廣場的雲朵家具舖。'));
     }
@@ -84,7 +94,7 @@ export function renderBuildPanel(p: BuildPanelProps) {
       const img = el('img');
       img.src = it.img;
       img.alt = '';
-      card.append(img, el('span', 'card-name', it.name), el('span', 'card-count', `×${it.count}`));
+      card.append(img, el('span', 'card-name', it.name), el('span', 'card-count', it.count < 0 ? '自製' : `×${it.count}`));
       card.onclick = () => p.onFurniture(it.id);
       list.append(card);
     }
