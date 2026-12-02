@@ -18,6 +18,8 @@ html, body {
   background: var(--bg);
   overflow: hidden;
   user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #game { position: fixed; inset: 0 0 var(--bar-h) 0; }
@@ -592,12 +594,6 @@ html, body {
 .pin.locked { cursor: default; opacity: 0.7; }
 .pin.locked .pin-dot { background: #a99c8a; }
 
-@media (max-width: 600px) {
-  :root { --bar-h: 64px; }
-  .tool { width: 46px; }
-  .tool-label { font-size: 11px; }
-  .chat { margin: 0 2px; }
-}
 
 /* ---------- dialogue ---------- */
 .dialog-backdrop {
@@ -1449,4 +1445,143 @@ html, body {
   .upload-body { flex-direction: column; }
   .upload-side { flex: 0 0 auto; }
   .upload-label { min-width: 0; width: 100%; }
+}
+
+/* ---------- mobile responsive (two-row full dock + touch + landscape) ---------- */
+@media (hover: none) {
+  .tool:hover .tool-label { opacity: 0; }
+  .scroll-pin .pin-name {
+    opacity: 0.92;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  :root { --bar-h: calc(108px + env(safe-area-inset-bottom, 0px)); }
+  .hud { top: max(8px, env(safe-area-inset-top, 0px)); gap: 6px; }
+  .hud-tl { left: 8px; }
+  .hud-tr { right: 8px; }
+  .loc, .coins { font-size: 13px; padding: 5px 10px; }
+
+  .toolbar {
+    bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 14px);
+    height: auto;
+    padding: 4px;
+    border-radius: 22px;
+  }
+  .toolbar-tray {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 8px;
+    border-radius: 18px;
+  }
+  .tool.tool-map {
+    width: 36px;
+    height: 36px;
+  }
+  .chat-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .chat {
+    height: 34px;
+    padding: 0 3px 0 11px;
+  }
+  .chat-input { font-size: 13px; }
+  .chat-log-tab {
+    top: -17px;
+    left: 14px;
+    width: 34px;
+    height: 14px;
+  }
+  .toolbar-actions {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 4px;
+    padding-top: 2px;
+  }
+  .toolbar-actions .tool {
+    width: clamp(32px, 9.2vw, 38px);
+    height: clamp(32px, 9.2vw, 38px);
+  }
+  .toolbar-actions .tool svg {
+    width: 19px;
+    height: 19px;
+  }
+  .toolbar-actions .pop-wrap { position: static; }
+  .emote-pop,
+  .phrase-pop,
+  .audio-pop {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(100% + 10px);
+    max-width: calc(100vw - 24px);
+  }
+  .chat-log-pop {
+    left: 0;
+    max-width: calc(100vw - 28px);
+    bottom: calc(100% + 12px);
+  }
+
+  .panel {
+    width: calc(100% - 14px);
+    padding: 8px 10px 10px;
+  }
+  .modal-backdrop {
+    padding: 10px 8px calc(var(--bar-h) + 8px);
+  }
+  .modal {
+    max-height: 100%;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .map-backdrop {
+    padding: 8px 6px calc(var(--bar-h) + 8px);
+  }
+  .scroll-map {
+    width: min(100%, calc((100dvh - var(--bar-h) - 24px) * 1600 / 978));
+  }
+  .scroll-pin .pin-name {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --bar-h: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  .hud { top: 6px; }
+  .loc, .coins { font-size: 12.5px; padding: 4px 10px; }
+  .toolbar {
+    height: 46px;
+    bottom: max(4px, env(safe-area-inset-bottom, 0px));
+    width: min(860px, calc(100% - 16px));
+    padding: 4px;
+    border-radius: 999px;
+  }
+  .toolbar-tray {
+    flex-wrap: nowrap;
+    padding: 0 8px 0 6px;
+    gap: 6px;
+    border-radius: 999px;
+  }
+  .toolbar-actions {
+    flex: 0 0 auto;
+    gap: 4px;
+    padding-top: 0;
+  }
+  .tool,
+  .tool.tool-map,
+  .toolbar-actions .tool {
+    width: 34px;
+    height: 34px;
+  }
+  .tool svg,
+  .toolbar-actions .tool svg {
+    width: 18px;
+    height: 18px;
+  }
+  .chat { height: 32px; }
+  .chat-log-tab { top: -15px; height: 13px; }
 }
