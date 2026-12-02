@@ -80,6 +80,9 @@ function sceneEditorSave(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: {
+    __AUDIO_VER__: JSON.stringify(Date.now().toString(36)),
+  },
   plugins: [sceneEditorSave()],
   build: {
     rollupOptions: {

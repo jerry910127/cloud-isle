@@ -78,8 +78,11 @@ function savePrefs(p: AudioPrefs) {
   }
 }
 
+declare const __AUDIO_VER__: string;
+
 function audioUrl(filename: string) {
-  return `${import.meta.env.BASE_URL}audio/${filename}`;
+  const v = typeof __AUDIO_VER__ !== 'undefined' ? `?v=${__AUDIO_VER__}` : '';
+  return `${import.meta.env.BASE_URL}audio/${filename}${v}`;
 }
 
 class LoopChannel {
