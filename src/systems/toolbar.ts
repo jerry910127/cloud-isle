@@ -10,6 +10,7 @@ import { profileCard } from './profile';
 import { playerTexture } from './textures';
 import { Slot } from '../data/clothes';
 import { DATA_SCENES } from '../data/scenes';
+import { bgm } from './bgm';
 
 /**
  * Bottom function bar shared by every scene.
@@ -85,6 +86,16 @@ const ICONS: Record<string, string> = {
   edit:
     '<path d="m14.5 4.8 4.7 4.7-9.2 9.2H5.3V14z" fill="#f4c152" stroke="#6b3f17" stroke-width="1.7" stroke-linejoin="round"/>' +
     '<path d="m12.8 6.5 4.7 4.7" stroke="#e05c3e" stroke-width="2"/>',
+  music:
+    '<path d="M9.5 16.5V6.8l9-2.2v9.6" fill="none" stroke="#4a2b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M9.5 10l9-2.2" fill="none" stroke="#4a2b10" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<ellipse cx="7.4" cy="17.2" rx="3" ry="2.2" transform="rotate(-15 7.4 17.2)" fill="#4cb5c9" stroke="#4a2b10" stroke-width="1.6"/>' +
+    '<ellipse cx="16.4" cy="14.8" rx="3" ry="2.2" transform="rotate(-15 16.4 14.8)" fill="#f2994a" stroke="#4a2b10" stroke-width="1.6"/>',
+  musicOff:
+    '<path d="M9.5 16.5V6.8l9-2.2v9.6" fill="none" stroke="#8f7a64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<ellipse cx="7.4" cy="17.2" rx="3" ry="2.2" transform="rotate(-15 7.4 17.2)" fill="#cfc2b0" stroke="#8f7a64" stroke-width="1.6"/>' +
+    '<ellipse cx="16.4" cy="14.8" rx="3" ry="2.2" transform="rotate(-15 16.4 14.8)" fill="#cfc2b0" stroke="#8f7a64" stroke-width="1.6"/>' +
+    '<path d="M4.5 5 19.5 19" fill="none" stroke="#d64f3a" stroke-width="2.4" stroke-linecap="round"/>',
   send:
     '<path d="M17.5 6.5v5a2.5 2.5 0 0 1-2.5 2.5H7.5M10.5 10.8 7 14l3.5 3.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
 };
@@ -107,9 +118,11 @@ let bar: HTMLElement;
 let homeBtn: HTMLButtonElement;
 let editBtn: HTMLButtonElement;
 let mapBtn: HTMLButtonElement;
+let musicBtn: HTMLButtonElement;
 let emotePop: HTMLElement;
 let phrasePop: HTMLElement;
 let logPop: HTMLElement;
+let audioPop: HTMLElement;
 const chatHistory: string[] = [];
 
 function toolButton(name: string, label: string, onClick: () => void, extraClass = '') {
@@ -129,7 +142,7 @@ function setTool(b: HTMLButtonElement, name: string, label: string) {
 }
 
 function closePopovers(except?: HTMLElement) {
-  for (const pop of [emotePop, phrasePop, logPop]) {
+  for (const pop of [emotePop, phrasePop, logPop, audioPop]) {
     if (pop && pop !== except) pop.hidden = true;
   }
 }
@@ -274,8 +287,67 @@ export function mountToolbar() {
   });
   editBtn.hidden = true;
 
+  // Music medallion + compact volume popover
+  musicBtn = toolButton('music', '背景音樂', () => {
+    const next = !audioPop.hidden;
+    closePopovers(audioPop);
+    audioPop.hidden = next;
+    if (!audioPop.hidden) syncAudioUI();
+  });
+  audioPop = el('div', 'audio-pop');
+  audioPop.hidden = true;
+
+  const audioTrack = el('div', 'audio-track');
+  const audioStatus = el('span', 'audio-status');
+  const audioHead = el('div', 'audio-head');
+  audioHead.append(audioTrack, audioStatus);
+
+  const muteBtn = el('button', 'audio-mute-btn');
+  muteBtn.type = 'button';
+  muteBtn.onclick = () => bgm.toggleMute();
+
+  const volRange = el('input', 'audio-range');
+  volRange.type = 'range';
+  volRange.min = '0';
+  volRange.max = '100';
+  volRange.step = '1';
+  volRange.setAttribute('aria-label', '音樂音量');
+  volRange.oninput = () => bgm.setVolume(Number(volRange.value) / 100);
+
+  const volPct = el('span', 'audio-pct');
+  const volRow = el('div', 'audio-row');
+  volRow.append(muteBtn, volRange, volPct);
+
+  const fxBtn = el('button', 'audio-fx-btn');
+  fxBtn.type = 'button';
+  fxBtn.onclick = () => bgm.setFxEnabled(!bgm.isFxEnabled());
+
+  audioPop.append(audioHead, volRow, fxBtn);
+  const audioWrap = el('div', 'pop-wrap');
+  audioWrap.append(musicBtn, audioPop);
+
+  const syncAudioUI = () => {
+    const muted = bgm.isMuted();
+    const pct = Math.round(bgm.getVolume() * 100);
+    const blocked = bgm.isAutoplayBlocked();
+    setTool(musicBtn, muted ? 'musicOff' : 'music', muted ? '音樂（已靜音）' : '背景音樂');
+    musicBtn.classList.toggle('muted', muted);
+    audioTrack.textContent = `♪ ${bgm.currentTrackName()}`;
+    audioStatus.textContent = muted ? '已靜音' : blocked ? '點畫面播放' : '播放中';
+    audioStatus.classList.toggle('muted', muted);
+    muteBtn.textContent = muted ? '開啟' : '靜音';
+    muteBtn.classList.toggle('off', muted);
+    volRange.value = String(muted ? 0 : pct);
+    volPct.textContent = `${muted ? 0 : pct}%`;
+    const fxOn = bgm.isFxEnabled();
+    fxBtn.textContent = `環境音效（鳥鳴／水聲）：${fxOn ? '開' : '關'}`;
+    fxBtn.classList.toggle('on', fxOn && !muted);
+  };
+  bgm.onChange(syncAudioUI);
+  syncAudioUI();
+
   const actions = el('div', 'toolbar-actions');
-  actions.append(emoteWrap, phraseWrap, bagBtn, questBtn, cardBtn, homeBtn, editBtn);
+  actions.append(emoteWrap, phraseWrap, bagBtn, questBtn, cardBtn, homeBtn, editBtn, audioWrap);
 
   tray.append(mapBtn, chatWrap, actions);
   bar.append(tray);
@@ -287,6 +359,7 @@ export function mountToolbar() {
     if (!emoteWrap.contains(t)) emotePop.hidden = true;
     if (!phraseWrap.contains(t)) phrasePop.hidden = true;
     if (!chatWrap.contains(t)) logPop.hidden = true;
+    if (!audioWrap.contains(t)) audioPop.hidden = true;
   });
 }
 
@@ -294,6 +367,7 @@ export function mountToolbar() {
 export function attachToolbar(c: ToolbarContext) {
   mountToolbar();
   ctx = c;
+  bgm.playForScene(c.scene.scene.key);
   setAvatar(c.scene.textures.getBase64(playerTexture(c.scene, state.outfit, 2)), state.name, () => openProfile());
   setTool(homeBtn, c.isHome ? 'out' : 'home', c.isHome ? '出門' : '回家');
   editBtn.hidden = !c.isHome;

@@ -371,7 +371,8 @@ html, body {
 .pop-wrap { position: relative; }
 .emote-pop,
 .phrase-pop,
-.chat-log-pop {
+.chat-log-pop,
+.audio-pop {
   position: absolute;
   bottom: calc(100% + 14px);
   left: 50%;
@@ -446,6 +447,99 @@ html, body {
   border-radius: 8px;
   padding: 4px 8px;
   border: 1px solid #f0dfc0;
+}
+.audio-pop {
+  left: auto;
+  right: 0;
+  transform: none;
+  width: 242px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.audio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.audio-track {
+  font-size: 13px;
+  font-weight: 800;
+  color: #5c3614;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audio-status {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dff2e4;
+  color: #276e42;
+}
+.audio-status.muted {
+  background: #f2e4d5;
+  color: #8a6445;
+}
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.audio-mute-btn {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #c58435;
+  background: #fff;
+  color: #6b3f17;
+  cursor: pointer;
+}
+.audio-mute-btn:hover { background: #fde6cc; }
+.audio-mute-btn.off {
+  background: #f5dfd8;
+  border-color: #d65a44;
+  color: #9e2f1d;
+}
+.audio-range {
+  flex: 1;
+  min-width: 0;
+  accent-color: #d97a26;
+  cursor: pointer;
+}
+.audio-pct {
+  flex: 0 0 34px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a4b1f;
+}
+.audio-fx-btn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #e6cfa6;
+  background: #fff;
+  color: #7a5c3f;
+  cursor: pointer;
+}
+.audio-fx-btn.on {
+  background: #edf7f9;
+  border-color: #6db3c4;
+  color: #215b6e;
+}
+.tool.muted {
+  opacity: 0.85;
 }
 
 /* ---------- world map ---------- */
