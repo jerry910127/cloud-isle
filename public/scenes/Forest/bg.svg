@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560">
+  <!-- sky peeking through the canopy -->
+  <rect width="960" height="560" fill="#bfe3f2"/>
+  <!-- far tree line -->
+  <path d="M0 210 Q40 120 90 190 Q130 100 180 180 Q230 90 290 175 Q340 110 390 185 Q450 80 510 180 Q560 110 620 185 Q680 90 740 180 Q790 120 840 190 Q900 100 960 185 L960 300 L0 300 Z" fill="#3f7a3a"/>
+  <path d="M0 250 Q60 170 120 240 Q170 160 230 235 Q300 150 360 240 Q420 170 480 240 Q560 150 620 240 Q690 170 750 245 Q820 160 880 240 Q920 190 960 230 L960 320 L0 320 Z" fill="#4f9a4a"/>
+  <!-- trunks in the back -->
+  <g fill="#7a5232">
+    <rect x="70" y="210" width="16" height="90"/>
+    <rect x="250" y="200" width="18" height="100"/>
+    <rect x="430" y="205" width="16" height="95"/>
+    <rect x="700" y="200" width="18" height="100"/>
+    <rect x="880" y="210" width="16" height="90"/>
+  </g>
+  <!-- forest floor -->
+  <rect y="290" width="960" height="270" fill="#6cbf5e"/>
+  <ellipse cx="480" cy="420" rx="460" ry="160" fill="#9ed36a"/>
+  <!-- dirt path from the left -->
+  <path d="M0 395 Q120 380 220 410 Q330 445 480 440 L480 480 Q330 490 210 455 Q110 425 0 445 Z" fill="#d9b98a"/>
+  <!-- grass tufts -->
+  <g fill="#8cc45a">
+    <ellipse cx="140" cy="500" rx="9" ry="4"/><ellipse cx="380" cy="360" rx="9" ry="4"/>
+    <ellipse cx="560" cy="520" rx="9" ry="4"/><ellipse cx="840" cy="500" rx="9" ry="4"/>
+    <ellipse cx="660" cy="340" rx="9" ry="4"/><ellipse cx="260" cy="520" rx="9" ry="4"/>
+  </g>
+  <!-- pond -->
+  <ellipse cx="770" cy="430" rx="128" ry="54" fill="#e9f6fa"/>
+  <ellipse cx="770" cy="430" rx="118" ry="47" fill="#7cc4d8"/>
+  <ellipse cx="740" cy="420" rx="30" ry="6" fill="#e9f6fa" opacity="0.7"/>
+  <ellipse cx="810" cy="445" rx="18" ry="4" fill="#e9f6fa" opacity="0.6"/>
+  <g fill="#5fae5a"><ellipse cx="700" cy="445" rx="14" ry="6"/><ellipse cx="840" cy="418" rx="12" ry="5"/></g>
+  <!-- stump -->
+  <ellipse cx="300" cy="392" rx="34" ry="10" fill="#000" opacity="0.12"/>
+  <rect x="272" y="358" width="56" height="32" rx="6" fill="#8b5e3c"/>
+  <ellipse cx="300" cy="358" rx="28" ry="9" fill="#d9a066"/>
+  <ellipse cx="300" cy="358" rx="16" ry="5" fill="none" stroke="#b07a4a" stroke-width="2"/>
+  <!-- pine cone pile -->
+  <g>
+    <ellipse cx="170" cy="346" rx="40" ry="10" fill="#000" opacity="0.1"/>
+    <g fill="#9a6332">
+      <ellipse cx="150" cy="336" rx="11" ry="14"/><ellipse cx="172" cy="332" rx="11" ry="14"/>
+      <ellipse cx="192" cy="338" rx="11" ry="14"/><ellipse cx="162" cy="318" rx="11" ry="14"/>
+      <ellipse cx="182" cy="316" rx="11" ry="14"/>
+    </g>
+    <g stroke="#6b4425" stroke-width="2" fill="none">
+      <path d="M144 332 h12 M144 340 h12 M166 328 h12 M166 336 h12 M186 334 h12 M186 342 h12"/>
+    </g>
+  </g>
+  <!-- glowing mushroom -->
+  <g>
+    <circle cx="520" cy="320" r="34" fill="#fff3c4" opacity="0.45"/>
+    <rect x="512" y="318" width="16" height="22" rx="6" fill="#fdf8ef"/>
+    <path d="M492 322 Q520 280 548 322 Z" fill="#e85d3f"/>
+    <circle cx="508" cy="308" r="4" fill="#fff"/><circle cx="526" cy="300" r="3.5" fill="#fff"/><circle cx="536" cy="314" r="3" fill="#fff"/>
+  </g>
+  <!-- wooden sign at the path start -->
+  <rect x="34" y="350" width="6" height="50" fill="#8b5e3c"/>
+  <path d="M14 340 h80 v22 h-80 l-10 -11 z" fill="#d9a066" stroke="#9a6332" stroke-width="2"/>
+  <text x="56" y="356" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="12" font-weight="700" fill="#4a2f1a" text-anchor="middle">雲島廣場</text>
+</svg>
